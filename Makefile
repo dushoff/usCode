@@ -51,6 +51,9 @@ data:
 
 rodents.Rout: rodents.R data/rodentData.Rout.csv
 
+## Sex ratios by plot (quasibinomial example)
+rodentSex.Rout: rodentSex.R data/rodentData.Rout.csv
+
 ## complete_old from ratdat is a smaller set of rodent data
 ## Downloads/oldRodents.csv
 data/oldRodents.csv: Downloads/oldRodents.csv
