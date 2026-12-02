@@ -1,29 +1,62 @@
+## Smoking as a _response_: logistic regression
+## see also fev.R
+library(readr)
 library(dplyr)
+library(broom)
+library(ggplot2); theme_set(theme_bw(base_size=15))
+source("okabe.R")
 
-sim <- function(n, m, sig){
-	x <- rnorm(n, mean=m, sd=sig)
-	fit <- lm(x~1)
-	ci <- confint(fit)
-	return(tibble(low=ci[[1]], est=coef(fit)[[1]], high=ci[[2]]))
-}
+cSelect <- c("term", "estimate", "conf.low", "conf.high")
 
-experiment <- function(n, m, sig, reps){
-	return(replicate(reps, sim(n, m, sig), simplify=FALSE) |> bind_rows())
-}
+children <- read_csv("data/fevData.Rout.csv")
+summary(children)
 
-evaluate <- function(ex){
-	return(ex
-		|> summarize(
-			widthCI = mean(high-low)
-			, meanEst = mean(est)
-			, 
-		)
+######################################################################
+
+lmSmoke <- lm(currentSmoker ~ age, data=children)
+
+print(
+	tidy(lmSmoke, conf.int=TRUE)
+	|> select(any_of(cSelect))
+)
+
+lmPreds <- (
+	augment(lmSmoke, interval="confidence", data=children)
+)
+
+plot(lmSmoke)
+summary(lmPreds)
+print(ggplot(lmPreds)
+	+ aes(age, .fitted)
+	+ geom_line()
+	+ geom_ribbon(aes(ymin=.lower, ymax=.upper)
+		, alpha=0.4 ## make ribbon translucent
 	)
-}
+)
 
-## powerStudy function should take different sample sizes, and make a graph
+######################################################################
 
-set.seed(1123)
-ex0 <- experiment(n=200, m=67, sig=5, reps=1000)
-print(ex0 |> evaluate())
+library(splines)
 
+hChildren <- filter(children, age>=10)
+
+glmSmoke <- glm(currentSmoker ~ sex + ns(age, 3), data=hChildren, family="binomial")
+
+plot(glmSmoke)
+
+print(
+	tidy(glmSmoke, conf.int=TRUE)
+	|> select(any_of(cSelect))
+)
+
+glmPreds <- (
+	augment(glmSmoke, data=hChildren, type.predict="response")
+)
+
+summary(glmPreds)
+
+print(ggplot(glmPreds)
+	+ aes(age, .fitted, color=sex)
+	+ geom_line()
+	+ ylab("Smoking probability")
+)
