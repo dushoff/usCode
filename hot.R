@@ -45,7 +45,7 @@ glmSmoke <- glm(currentSmoker ~ sex + ns(age, 3), data=hChildren, family="binomi
 plot(glmSmoke)
 
 print(
-	tidy(glmSmoke, conf.int=TRUE)
+	tidy(glmSmoke, conf.int=TRUE, exponentiate=TRUE)
 	|> select(any_of(cSelect))
 )
 

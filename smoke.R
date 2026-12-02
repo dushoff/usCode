@@ -4,6 +4,7 @@ library(readr)
 library(dplyr)
 library(broom)
 library(ggplot2); theme_set(theme_bw(base_size=15))
+library(splines)
 source("okabe.R")
 
 cSelect <- c("term", "estimate", "conf.low", "conf.high")
@@ -34,3 +35,55 @@ print(ggplot(lmPreds)
 	)
 	+ ylab("Probability")
 )
+
+######################################################################
+
+glmSmoke <- glm(currentSmoker ~ age, data=children, family="binomial")
+plot(glmSmoke)
+
+print(
+	tidy(glmSmoke, conf.int=TRUE)
+	|> select(any_of(cSelect))
+)
+
+## augment can't actually automatically confidence intervals to a glm
+
+## Predictor scale will be a straight line (not currently shown)
+glmPredsPredictorScale <- (
+	augment(glmSmoke, interval="confidence", data=children)
+)
+
+## ... corresponds to a curve on the probability scale
+glmPredsResponseScale <- (
+	augment(glmSmoke, interval="confidence", data=children, type.predict="response")
+)
+
+print(ggplot(glmPredsResponseScale)
+	+ aes(age, .fitted)
+	+ geom_line()
+	+ ylab("Probability")
+)
+
+######################################################################
+
+## Do boys or girls smoke more?
+## Controlling for age
+## How much more?
+
+## Try to get a good fit for our covariate
+## Then add main predictor
+
+hChildren <- filter(children, age>=10)
+
+glmAge <- glm(currentSmoker ~ sex + ns(age, 3), data=hChildren, family="binomial")
+plot(glmAge)
+
+predsAge <- (
+	augment(glmAge, interval="confidence", data=hChildren, type.predict="response")
+)
+
+print(
+	tidy(glmAge, conf.int=TRUE)
+	|> select(any_of(cSelect))
+)
+
