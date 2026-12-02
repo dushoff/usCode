@@ -11,7 +11,9 @@ summary(children)
 
 ######################################################################
 
-lmSmoke <- lm(currentSmoker ~ poly(age, 3), data=children)
+lmSmoke <- lm(currentSmoker ~ age, data=children)
+
+lmResult <- 
 
 lmPreds <- (
 	augment(lmSmoke, interval="confidence", data=children)
