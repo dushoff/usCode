@@ -139,6 +139,8 @@ fev.tmp.Rout: fev.tmp.R data/fevData.Rout.csv
 ## Smoking as a response (logistic)
 smoke.Rout: smoke.R data/fevData.Rout.csv
 
+smoke.big.Rout: smoke.big.R data/fevData.Rout.csv
+
 ######################################################################
 
 ## HERE: Add banana data also, ask them about data??
