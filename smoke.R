@@ -75,7 +75,7 @@ print(ggplot(glmPredsResponseScale)
 
 hChildren <- filter(children, age>=10)
 
-glmAge <- glm(currentSmoker ~ sex + ns(age, 3), data=hChildren, family="binomial")
+glmAge <- glm(currentSmoker ~ + ns(age, 3), data=hChildren, family="binomial")
 plot(glmAge)
 
 predsAge <- (
@@ -87,3 +87,21 @@ print(
 	|> select(any_of(cSelect))
 )
 
+glmFinal <- glm(currentSmoker ~ sex + ns(age, 3), data=hChildren, family="binomial")
+plot(glmFinal)
+
+predsFinal <- (
+	augment(glmFinal, interval="confidence", data=hChildren, type.predict="response")
+)
+
+summary(predsFinal)
+
+print(
+	tidy(glmFinal, conf.int=TRUE, exponentiate=TRUE)
+	|> select(any_of(cSelect))
+)
+
+print(ggplot(predsFinal)
+	+ aes(age, .fitted, color=sex)
+	+ geom_line()
+)
