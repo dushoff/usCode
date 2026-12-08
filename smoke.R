@@ -38,27 +38,27 @@ print(ggplot(lmPreds)
 
 ######################################################################
 
-glmSmoke <- glm(currentSmoker ~ age, data=children, family="binomial")
-plot(glmSmoke)
+glmSmoke <- glm(currentSmoker ~ age, data=children
+	, family="binomial"
+)
+
+## Usually look at diagnostics before result
+## plot(glmSmoke)
 
 print(
 	tidy(glmSmoke, conf.int=TRUE)
 	|> select(any_of(cSelect))
 )
 
-## augment can't actually automatically confidence intervals to a glm
-
-## Predictor scale will be a straight line (not currently shown)
-glmPredsPredictorScale <- (
-	augment(glmSmoke, interval="confidence", data=children)
+## Skip getting confidence intervals on predictions for now
+## We want predictions on the “response” scale
+glmPreds <- (
+	augment(glmSmoke, data=children, type.predict = "response")
 )
 
-## ... corresponds to a curve on the probability scale
-glmPredsResponseScale <- (
-	augment(glmSmoke, interval="confidence", data=children, type.predict="response")
-)
 
-print(ggplot(glmPredsResponseScale)
+## Not shown anymore: predictions on the log-odds scale are on a straight line
+print(ggplot(glmPreds)
 	+ aes(age, .fitted)
 	+ geom_line()
 	+ ylab("Probability")
@@ -66,42 +66,39 @@ print(ggplot(glmPredsResponseScale)
 
 ######################################################################
 
-## Do boys or girls smoke more?
-## Controlling for age
-## How much more?
+## Scientific question: does one sex smoke more than the other?
+## We definitely want to control for age
+## For now, we don't bother to find the best way
+## We're just going to do a one-parameter fit to age
+## this can be unstable if we go down to low probabilites, so cut off the ages with very few smokers.
 
-## Try to get a good fit for our covariate
-## Then add main predictor
 
 hChildren <- filter(children, age>=10)
 
-glmAge <- glm(currentSmoker ~ + ns(age, 3), data=hChildren, family="binomial")
-plot(glmAge)
-
-predsAge <- (
-	augment(glmAge, interval="confidence", data=hChildren, type.predict="response")
+## quasibinomial is not necessary here (one observation per row)
+## but it's a good idea when it does anything at all
+glmFull <- glm(currentSmoker ~ age + sex, data=hChildren
+	, family="quasibinomial"
 )
 
+## Usually look at diagnostics before result
+plot(glmSmoke)
+
 print(
-	tidy(glmAge, conf.int=TRUE)
+	tidy(glmFull, conf.int=TRUE, exponentiate=TRUE)
 	|> select(any_of(cSelect))
 )
 
-glmFinal <- glm(currentSmoker ~ sex + ns(age, 3), data=hChildren, family="binomial")
-plot(glmFinal)
-
-predsFinal <- (
-	augment(glmFinal, interval="confidence", data=hChildren, type.predict="response")
+## Skip getting confidence intervals on predictions for now
+## We want predictions on the “response” scale
+glmFullPreds <- (
+	augment(glmFull, data=hChildren, type.predict = "response")
 )
 
-summary(predsFinal)
-
-print(
-	tidy(glmFinal, conf.int=TRUE, exponentiate=TRUE)
-	|> select(any_of(cSelect))
-)
-
-print(ggplot(predsFinal)
+## Not shown anymore: predictions on the log-odds scale are on a straight line
+print(ggplot(glmFullPreds)
 	+ aes(age, .fitted, color=sex)
 	+ geom_line()
+	+ ylab("Probability")
 )
+

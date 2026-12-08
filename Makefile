@@ -138,8 +138,13 @@ fev.tmp.Rout: fev.tmp.R data/fevData.Rout.csv
 
 ## Smoking as a response (logistic)
 smoke.Rout: smoke.R data/fevData.Rout.csv
+mre.Rout: mre.R data/fevData.Rout.csv
 
 smoke.big.Rout: smoke.big.R data/fevData.Rout.csv
+
+## Spun version (code, output and figures in one page)
+## smoke.spin.html: smoke.R
+smoke.spin.html: data/fevData.Rout.csv
 
 ######################################################################
 
@@ -184,6 +189,15 @@ provinces.final.Rout: provinces.final.R data/provinces.tsv
 fishTanks.Rout: fishTanks.R
 
 powerTest.Rout: powerTest.R
+
+######################################################################
+
+## Spinning: render an R script as a document (knitr::spin via rmarkdown)
+## #' lines become prose; everything else is code with its output
+
+Ignore += *.spin.html
+%.spin.html: %.R
+	Rscript -e 'rmarkdown::render("$<", output_file="$@", quiet=TRUE)'
 
 ######################################################################
 
