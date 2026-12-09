@@ -38,25 +38,24 @@ print(ggplot(lmPreds)
 
 ######################################################################
 
-## specify family is binomial will give a log odds link by default
-glmSmoke <- glm(currentSmoker ~ age, data=children
-	, family="binomial"
-)
-
-plot(glmSmoke)
+## The binomial family uses log-odds link by default
+## log-odds is also called logit
+## log-odds binomial regression is called logistic regression
+glmSmoke <- glm(currentSmoker ~ age, data=children, family="quasibinomial")
 
 print(
 	tidy(glmSmoke, conf.int=TRUE)
 	|> select(any_of(cSelect))
 )
 
-## It is not so easy to get confidence intervals for the parameters here, so we'll skip for now
+## CIs on predictions are even harder here than CIs on parameters; skip for now
+## If we don't use type.predict, we would see a straight-line response on the log-odds scale
 glmPreds <- (
 	augment(glmSmoke, data=children, type.predict="response")
 )
 
 plot(glmSmoke)
-summary(glmPreds)
+
 print(ggplot(glmPreds)
 	+ aes(age, .fitted)
 	+ geom_line()
@@ -65,34 +64,36 @@ print(ggplot(glmPreds)
 
 ######################################################################
 
-## Scientific questions: which sex smokes more?
+## Scientific question: which sex smokes more?
+## Avoid saying: is there a difference between the sexes?
 
-## We obviously want to control for age -- it's less obvious how
-## Do we want a polynomial or a spline?
-## We're free to play with the model above without looking at sex
+## We absolutely want to control for age
+## In a real study, we might want to explore spline or poly to get a good idea of what the best form to control for is before bringing in the sex
+## We are worried about the very young children
 
-## I am worried the very low probabilities for young children
-## So let's cut the children below age 10.
-hChildren <- filter(children, age>=10)
-glmFull <- glm(currentSmoker ~ age + sex, data=hChildren
-	, family="quasibinomial"
+oldChildren <- filter(children, age>=10)
+
+glmFull <- glm(currentSmoker ~ age+sex
+	, data=oldChildren, family="binomial"
 )
-
-plot(glmFull)
 
 print(
 	tidy(glmFull, conf.int=TRUE, exponentiate=TRUE)
 	|> select(any_of(cSelect))
 )
 
-## It is not so easy to get confidence intervals for the parameters here, so we'll skip for now
+## CIs on predictions are even harder here than CIs on parameters; skip for now
+## If we don't use type.predict, we would see a straight-line response on the log-odds scale
 glmPreds <- (
-	augment(glmFull, data=hChildren, type.predict="response")
+	augment(glmFull, data=oldChildren, type.predict="response")
 )
 
-summary(glmPreds)
+plot(glmFull)
+
 print(ggplot(glmPreds)
 	+ aes(age, .fitted, color=sex)
 	+ geom_line()
 	+ ylab("Probability")
 )
+
+######################################################################
